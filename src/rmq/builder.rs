@@ -1,4 +1,3 @@
-use lapin::RecoveryConfig;
 use lapin::{Connection, ConnectionProperties};
 use log::info;
 use sqlx::{Pool, Postgres};
@@ -45,8 +44,7 @@ impl ConnectionBuilder {
         let rmq_url = &self.rmq_url;
         Connection::connect(
             rmq_url,
-            ConnectionProperties::default()
-                .with_experimental_recovery_config(RecoveryConfig::full()),
+            ConnectionProperties::default().enable_auto_recover(),
         )
         .await
         .map_err(|e| CustomProjectErrors::RMQConnectionError(e.to_string()))

@@ -22,16 +22,14 @@ use crate::{
 pub async fn on_client_message(
     msg: Delivery,
     connection: Arc<Pool<Postgres>>,
-    channel: Arc<Channel>,
+    channel: &Channel,
 ) -> Result<(), CustomProjectErrors> {
     debug!("Got an incoming request!");
 
-    let request = get_request(&channel, &msg.data, &msg.properties).await?;
+    let request = get_request(channel, &msg.data, &msg.properties).await?;
     let service_info =
         get_service_info(&request.application.service_id, &connection).await?;
-    let base_service_info = IncomingServiceInfo::try_from(&service_info)?;
-    debug!("Got the following db info {base_service_info:?}");
-    let service_info: ServiceInfo = ServiceInfo::from(base_service_info);
+    let service_info: ServiceInfo = ServiceInfo::from(&service_info);
     let (reply_to, correlation_id) = (
         msg.properties.reply_to().clone().unwrap_or_default(),
         msg.properties.correlation_id().clone().unwrap_or_default(),
@@ -51,7 +49,7 @@ pub async fn on_client_message(
     debug!("request to service body before sent: {request:?}");
 
     let _ = match send_message_to_service(
-        &channel,
+        channel,
         &request,
         reply_to.clone(),
         correlation_id.clone(),
@@ -64,7 +62,7 @@ pub async fn on_client_message(
             send_publish_error_message(
                 &request,
                 &err.to_string(),
-                &channel,
+                channel,
                 &connection,
                 reply_to.clone(),
                 correlation_id.clone(),
@@ -73,7 +71,7 @@ pub async fn on_client_message(
             return Err(err);
         }
     };
-    send_delayed_message(&request, &channel, reply_to.clone(), correlation_id.clone())
+    send_delayed_message(&request, channel, reply_to.clone(), correlation_id.clone())
         .await?;
     Ok(())
 }
@@ -81,14 +79,14 @@ pub async fn on_client_message(
 pub async fn on_service_message(
     msg: Delivery,
     connection: Arc<Pool<Postgres>>,
-    channel: Arc<Channel>,
+    channel: &Channel,
 ) -> Result<(), CustomProjectErrors> {
     info!("Incoming data for on_service_message");
     let service_response = ServiceResponse::from_rabbitmq_json(&msg.data)?;
     let save_result = save_service_response(&service_response, &connection).await?;
     if save_result {
         send_message_to_client(
-            &channel,
+            channel,
             &service_response,
             msg.properties.reply_to().clone().unwrap_or_default(),
             msg.properties.correlation_id().clone().unwrap_or_default(),
@@ -102,7 +100,7 @@ pub async fn on_service_message(
 pub async fn on_fail_message(
     msg: Delivery,
     connection: Arc<Pool<Postgres>>,
-    _channel: Arc<Channel>,
+    _channel: &Channel,
 ) -> Result<(), CustomProjectErrors> {
     info!("Incoming data for on_fail_message");
     let mapped_error = MappedError::from_rabbitmq_json(&msg.data)?;
@@ -113,7 +111,7 @@ pub async fn on_fail_message(
 pub async fn on_timeout_message(
     msg: Delivery,
     connection: Arc<Pool<Postgres>>,
-    channel: Arc<Channel>,
+    channel: &Channel,
 ) -> Result<(), CustomProjectErrors> {
     info!("Incoming data for on_timeout_message");
     let request = Request::from_rabbitmq_json(&msg.data)?;
@@ -126,8 +124,8 @@ pub async fn on_timeout_message(
     let insert_request = save_response_with_request(&request, &connection).await?;
 
     if !existing_response && insert_request {
-        send_timeout_error_message(&channel, &request, &msg.properties).await?;
-        send_timeout_error_service(&channel, &request, &msg.properties).await?;
+        send_timeout_error_message(channel, &request, &msg.properties).await?;
+        send_timeout_error_service(channel, &request, &msg.properties).await?;
     };
     Ok(())
 }

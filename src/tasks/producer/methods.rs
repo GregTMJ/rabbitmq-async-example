@@ -40,8 +40,8 @@ pub async fn send_message_to_service(
 
     match channel
         .basic_publish(
-            &service_info.exchange,
-            &service_info.routing_key,
+            service_info.exchange.as_str().into(),
+            service_info.routing_key.as_str().into(),
             BasicPublishOptions::default(),
             request.to_json()?.as_bytes(),
             amq_properties,
@@ -81,8 +81,8 @@ pub async fn send_message_to_client(
         ));
     match channel
         .basic_publish(
-            &target_info.exchange,
-            &target_info.routing_key,
+            target_info.exchange.as_str().into(),
+            target_info.routing_key.as_str().into(),
             BasicPublishOptions::default(),
             service_response.to_json()?.as_bytes(),
             amq_properties,
@@ -109,8 +109,8 @@ pub async fn send_message<'a>(
 ) -> Result<(), CustomProjectErrors> {
     match channel
         .basic_publish(
-            exchange.name,
-            routing_key,
+            exchange.name.into(),
+            routing_key.into(),
             BasicPublishOptions::default(),
             payload,
             properties,

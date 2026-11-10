@@ -13,6 +13,7 @@ use lapin::types::FieldTable;
 use log::{error, info};
 use sqlx::{Pool, Postgres};
 
+use crate::configs::PROJECT_CONFIG;
 use crate::prelude::{CustomProjectErrors, Exchange, Queue};
 
 #[derive(Debug)]
@@ -41,7 +42,7 @@ impl RmqConnection {
         info!("Binding queue {} to channel", queue.name);
         channel
             .exchange_declare(
-                exchange.name,
+                exchange.name.into(),
                 exchange.exchange_type.clone(),
                 ExchangeDeclareOptions {
                     durable: true,
@@ -53,7 +54,7 @@ impl RmqConnection {
             .map_err(|msg| CustomProjectErrors::RMQChannelError(msg.to_string()))?;
         channel
             .queue_declare(
-                queue.name,
+                queue.name.into(),
                 QueueDeclareOptions {
                     durable: true,
                     ..Default::default()
@@ -64,9 +65,9 @@ impl RmqConnection {
             .map_err(|msg| CustomProjectErrors::RMQChannelError(msg.to_string()))?;
         channel
             .queue_bind(
-                queue.name,
-                exchange.name,
-                queue.routing_key,
+                queue.name.into(),
+                exchange.name.into(),
+                queue.routing_key.into(),
                 QueueBindOptions::default(),
                 FieldTable::default(),
             )
@@ -76,7 +77,7 @@ impl RmqConnection {
         Ok(())
     }
 
-    pub async fn start_consumer<F, Fut>(
+    pub async fn start_consumer<F>(
         &self,
         exchange: Exchange<'_>,
         queue: Queue<'_>,
@@ -84,8 +85,13 @@ impl RmqConnection {
         callback_name: &str,
     ) -> Result<(), CustomProjectErrors>
     where
-        F: Fn(Delivery, Arc<Pool<Postgres>>, Arc<Channel>) -> Fut + Sync + Send,
-        Fut: Future<Output = Result<(), CustomProjectErrors>>,
+        F: for<'a> AsyncFn(
+                Delivery,
+                Arc<Pool<Postgres>>,
+                &'a Channel,
+            ) -> Result<(), CustomProjectErrors>
+            + Sync
+            + Send,
     {
         let channel =
             self.connection.create_channel().await.map_err(|e| {
@@ -93,7 +99,10 @@ impl RmqConnection {
             })?;
 
         channel
-            .basic_qos(10, BasicQosOptions::default())
+            .basic_qos(
+                PROJECT_CONFIG.rmq_prefetch_count,
+                BasicQosOptions::default(),
+            )
             .await
             .map_err(|e| CustomProjectErrors::RMQChannelError(e.to_string()))?;
 
@@ -101,15 +110,18 @@ impl RmqConnection {
         info!("Starting consuming {callback_name}");
         let mut consumer = channel
             .basic_consume(
-                queue.name,
-                callback_name,
+                queue.name.into(),
+                callback_name.into(),
                 BasicConsumeOptions::default(),
                 FieldTable::default(),
             )
             .await
             .map_err(|err| CustomProjectErrors::RMQChannelError(err.to_string()))?;
 
-        let channel = Arc::new(channel);
+        let pub_channel =
+            self.connection.create_channel().await.map_err(|e| {
+                CustomProjectErrors::RMQChannelCreationError(e.to_string())
+            })?;
 
         while let Some(delivery) = consumer.next().await {
             match delivery {
@@ -118,7 +130,7 @@ impl RmqConnection {
                     let result = callback(
                         msg,
                         Arc::clone(&self.sql_connection_pool),
-                        Arc::clone(&channel),
+                        &pub_channel,
                     )
                     .await;
                     if let Err(ref e) = result {

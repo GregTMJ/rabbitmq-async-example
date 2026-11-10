@@ -72,7 +72,7 @@ pub async fn check_exchange_exists(
 ) -> Result<(), CustomProjectErrors> {
     match channel
         .exchange_declare(
-            exchange.name,
+            exchange.name.into(),
             exchange.exchange_type.clone(),
             ExchangeDeclareOptions {
                 passive: true,

@@ -52,33 +52,6 @@ pub struct BaseService {
     pub timeout: String,
 }
 
-#[derive(Serialize, Deserialize, Debug, Default, RMQDeserializer)]
-#[serde(default)]
-pub struct IncomingServiceInfo {
-    pub timestamp_received: f64,
-    pub service_timeout: Option<u16>,
-    pub serhub_request_id: String,
-    pub cached_fields: String,
-    pub cache_expiration: Option<String>,
-    pub exchange: Option<String>,
-    pub routing_key: Option<String>,
-}
-
-impl TryFrom<&Services> for IncomingServiceInfo {
-    type Error = CustomProjectErrors;
-    fn try_from(value: &Services) -> Result<Self, CustomProjectErrors> {
-        Ok(Self {
-            timestamp_received: Local::now().timestamp() as f64,
-            service_timeout: Some(value.timeout as u16),
-            serhub_request_id: Uuid::new_v4().to_string(),
-            cached_fields: value.cache_fields.clone(),
-            cache_expiration: value.cache_expiration.clone(),
-            exchange: Some(value.exchange.clone()),
-            routing_key: Some(value.routing_key.clone()),
-        })
-    }
-}
-
 #[derive(Debug, Deserialize, Serialize, Validate, RMQDeserializer)]
 pub struct ServiceInfo {
     pub timestamp_received: f64,
@@ -92,22 +65,22 @@ pub struct ServiceInfo {
     pub routing_key: String,
 }
 
-impl From<IncomingServiceInfo> for ServiceInfo {
-    fn from(value: IncomingServiceInfo) -> Self {
+impl From<&Services> for ServiceInfo {
+    fn from(value: &Services) -> Self {
         Self {
-            timestamp_received: value.timestamp_received,
-            service_timeout: value.service_timeout.unwrap_or_default(),
-            serhub_request_id: value.serhub_request_id,
+            timestamp_received: Local::now().timestamp() as f64,
+            service_timeout: value.timeout as u16,
+            serhub_request_id: Uuid::new_v4().to_string(),
             cache_fields: value
-                .cached_fields
+                .cache_fields
                 .split(",")
-                .filter(|s| !s.is_empty())
                 .map(str::trim)
                 .map(String::from)
+                .filter(|s| !s.is_empty())
                 .collect(),
-            cache_expiration: value.cache_expiration,
-            exchange: value.exchange.unwrap_or_default(),
-            routing_key: value.routing_key.unwrap_or_default(),
+            cache_expiration: value.cache_expiration.clone(),
+            exchange: value.exchange.to_owned(),
+            routing_key: value.routing_key.to_owned(),
         }
     }
 }
@@ -130,7 +103,7 @@ pub struct ByPassRequest {
 pub struct BaseRequest {
     pub application: Application,
     pub person: JsonValue,
-    pub service_info: Option<IncomingServiceInfo>,
+    pub service_info: Option<ServiceInfo>,
     pub target: RmqTarget,
 }
 
@@ -286,18 +259,7 @@ mod tests {
             cache_expiration: Some("1d".to_string()),
             timeout: 15,
         };
-        let result = IncomingServiceInfo::try_from(&mock_service).unwrap();
-
-        assert_eq!(
-            result.exchange,
-            Some(format!("{mock_name}.exchange").to_string())
-        );
-        assert_eq!(
-            result.routing_key,
-            Some(format!("{mock_name}.routing_key").to_string())
-        );
-
-        let service_info = ServiceInfo::from(result);
+        let service_info = ServiceInfo::from(&mock_service);
 
         assert_eq!(
             service_info.exchange,
@@ -322,8 +284,7 @@ mod tests {
             cache_expiration: Some("1d".to_string()),
             timeout: 15,
         };
-        let result = IncomingServiceInfo::try_from(&mock_service).unwrap();
-        let result = ServiceInfo::from(result).validate();
+        let result = ServiceInfo::from(&mock_service).validate();
 
         assert!(result.is_err())
     }

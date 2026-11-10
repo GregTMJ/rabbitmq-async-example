@@ -1,41 +1,55 @@
 [package]
 name = "rabbitmq-async-example"
-version = "2.0.0"
+version = "2.1.0"
 edition = "2024"
-authors = ["Gregory Saliba", "gregtmj@gmail.com"]
 description = "This project is meant to handle multiple consumers for Rabbitmq and act as a system for I/O microservices operations"
 readme = "README.md"
 repository = "https://github.com/GregTMJ/rabbitmq-async-example"
 license-file = "LICENSE"
 publish = false
 
-[dependencies]
-lapin = { version = "3.7.2", features = ["unstable"] }
-tokio = { version = "1", features = ["full"] }
-futures = "0.3"
-chrono = { version = "0.4" , features = ["serde"] }
-dotenvy = "0.15.7"
-serde = { version = "1.0.227" }
-serde_json = { version = "1.0.145" }
-uuid = { version = "1.18", features = ["v4"] }
-validator = { version = "0.19", features = ["derive"] }
-sqlx = { version = "0.8", features = [ "runtime-tokio-rustls", "postgres", "derive", "chrono", "uuid" ] }
-log = "0.4"
-env_logger = "0.11.8"
-thiserror = "2"
-envconfig = "0.11"
-rmq_macros = { path = "rmq_macros" }
+[workspace.lints.clippy]
+cargo = { level = "warn", priority = -1 }
+correctness = { level = "deny", priority = -1 }
+missing_const_for_fn = "allow"
+module_name_repetitions = "allow"
+multiple_crate_versions = "allow"
+nursery = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+perf = { level = "deny", priority = -1 }
+redundant_pub_crate = "allow"
+suspicious = { level = "deny", priority = -1 }
+
+[workspace.lints.rust]
+missing_debug_implementations = "warn"
+missing_docs = "deny"
+unreachable_pub = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+unused_qualifications = "warn"
 
 [[bin]]
-path = "src/bin/main.rs"
 name = "app_example"
+path = "src/bin/main.rs"
 
-[build]
-rustc-wrapper = "sccache"
-rustc = "rustc"
-
-[profile.dev]
-incremental = true
+[dependencies]
+chrono = { version = "0.4", features = ["serde"] }
+dotenvy = "0.15.7"
+env_logger = "0.11.8"
+envconfig = "0.11"
+futures = "0.3"
+lapin = { version = "4.12" }
+log = "0.4"
+rmq_macros = { path = "rmq_macros" }
+serde = { version = "1.0.227" }
+serde_json = { version = "1.0.145" }
+sqlx = { version = "0.8", features = ["chrono", "derive", "postgres", "runtime-tokio-rustls", "uuid"] }
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "sync", "time"] }
+uuid = { version = "1.18", features = ["v4"] }
+validator = { version = "0.19", features = ["derive"] }
 
 [lints.rust]
 unsafe_code = "forbid"
+
+[profile.dev]
+incremental = true

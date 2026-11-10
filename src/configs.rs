@@ -21,6 +21,8 @@ pub struct Config {
     rmq_vhost: String,
     #[envconfig(from = "RMQ_PARAMS", default = "")]
     rmq_params: String,
+    #[envconfig(from = "RMQ_PREFETCH_COUNT", default = "10")]
+    pub rmq_prefetch_count: u16,
 
     // service configs
     #[envconfig(from = "RMQ_REQUEST_QUEUE", default = "servicehub.q.request")]

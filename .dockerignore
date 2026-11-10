@@ -1,4 +1,7 @@
 .github
+.git
+.env
+.env.*
 .sqlx
 target/
 static/

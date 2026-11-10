@@ -151,10 +151,7 @@ pub async fn save_response_with_request(
             Ok(true)
         }
         Err(msg) => {
-            warn!(
-                "timeout response is not inserted! Error: {}",
-                msg.to_string()
-            );
+            warn!("timeout response is not inserted! Error: {msg}");
             Ok(false)
         }
     }

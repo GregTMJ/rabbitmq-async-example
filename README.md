@@ -1,374 +1,126 @@
-<div id="top" align="center">
-
-# 🚀 RabbitMQ Async
-
-![RabbitMQ](https://img.shields.io/badge/RabbitMQ-FF6600?style=for-the-badge&logo=rabbitmq&logoColor=white)
-![Rust](https://img.shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white)
-![Tokio](https://img.shields.io/badge/Tokio-000000?style=for-the-badge&logo=tokio&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+# RabbitMQ Async
 
 [![Rust CI](https://github.com/GregTMJ/rabbitmq-async-example/actions/workflows/project_check.yaml/badge.svg?branch=main)](https://github.com/GregTMJ/rabbitmq-async-example/actions/workflows/project_check.yaml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-> A high-performance asynchronous RabbitMQ client built with Rust and Tokio
+An asynchronous Rust service that routes client requests to RabbitMQ-backed services, stores requests and responses in PostgreSQL, and handles service responses, failures, and timeouts. Built with Tokio, Lapin 4, and SQLx 0.8.
 
-</div>
+## Run with Docker Compose
 
-## 📖 Overview
+Requirements: Docker Engine with Docker Compose. Rust is only needed for local development.
 
-This project is a Rust-based clone of an original Python implementation, designed to explore asynchronous programming patterns in Rust while improving upon the original architecture. During development, several hidden bugs in the original design were uncovered and resolved, leading to enhanced logic and performance.
-
-**🎯 Project Goals:**
-- Learn and implement async Rust patterns
-- Improve upon existing Python architecture
-- Eventually replace Python implementation with Rust
-- Build a robust, production-ready RabbitMQ client
-
-> **Note:** Currently awaiting Lapin bug fixes for channel reconnection handling. Project updates will follow as dependencies evolve.
-
----
-
-## ✨ Features
-
-- **⚡ Full Tokio Runtime** - Leveraging async/await for maximum performance
-- **🐇 Lapin AMQP Client** - Robust RabbitMQ integration (with pending bug fixes)
-- **🗄️ SQLx with PostgreSQL** - Type-safe database operations
-- **🔄 Producer/Consumer Patterns** - Reliable message processing
-- **🔧 Configurable Architecture** - Flexible and extensible design
-- **🚀 High Performance** - Built with Rust's zero-cost abstractions
-
----
-
-## 🏗️ Project Structure
-
-```sh
-rabbitmq-async-example/
-├── 📁 src/
-│   ├── 📁 bin/
-│   │   └── main.rs              # Application entry point
-│   ├── 📁 database/
-│   │   ├── 📁 models/           # Database models and schemas
-│   │   └── 📁 functions/        # Database operations + schemas
-│   ├── 📁 mapping/              # Data mapping and validation
-│   ├── 📁 rmq/                  # RabbitMQ handlers and schemas
-│   ├── 📁 tasks/
-│   │   ├── 📁 producer/         # Message producers
-│   │   └── 📁 consumer/         # Message consumers
-│   ├── configs.rs               # Configuration management
-│   ├── errors.rs                # Error handling
-│   ├── lib.rs                   # Library exports
-│   └── prelude.rs               # Global module for exports 
-├── 📁 rmq_macros/               # Library for macros
-├── 📁 .github/workflows/        # CI/CD pipelines
-├── 📁 migrations/               # SQLX migrations
-├── Cargo.toml                   # Rust dependencies
-├── rustfmt.toml                 # Code formatting
-├── docker_compose.yml           # Docker images examples for project
-└── LICENSE                      # MIT License
-```
-
-### 📋 Core Modules
-
-<details open>
-<summary><b>Project Architecture Overview</b></summary>
-
-#### 🏗️ Main Components
-
-| Module | Purpose | Key Files |
-|--------|---------|-----------|
-| **`src/rmq/`** | RabbitMQ connection management and message handling | `builder.rs`, `handlers.rs`, `schemas.rs`  |
-| **`src/tasks/`** | Producer and consumer implementations | `producer/methods.rs`, `consumer/methods.rs` |
-| **`src/database/`** | PostgreSQL operations with SQLx | `models/`, `functions/mod.rs` |
-| **`src/mapping/`** | Data validation and transformation | `schemas.rs`, `validators.rs` |
-| **`src/configs/`** | Application configuration management | `configs.rs` |
-| **`src/errors/`** | Custom error handling | `errors.rs` |
-
-</details>
-
-<details>
-<summary><b>📁 Source Code Details</b></summary>
-
-#### 🎯 Main Entry Points
-- **`src/bin/main.rs`** - Application entry point and startup logic
-- **`src/lib.rs`** - Library exports and module declarations
-- **`src/configs.rs`** - Configuration struct and environment setup
-- **`src/errors.rs`** - Custom error types and error handling
-
-#### 🔄 RabbitMQ Modules (rmq/)
-- **`src/rmq/schemas.rs`** - Message schemas and data structures for RabbitMQ
-- **`src/rmq/handlers.rs`** - Connection handling and message processing logic
-- **`src/rmq/builder.rs`** - Contains a builder RMQ connection
-
-#### 📊 Task Management (tasks/)
-- **`src/tasks/producer/methods.rs`** - All methods for producing messages to RabbitMQ
-- **`src/tasks/consumer/methods.rs`** - Consumer logic and message processing methods
-- **`src/tasks/consumer/utils.rs`** - Utility functions to simplify consumer logic
-
-#### 🗄️ Database Layer (database/)
-- **`src/database/models/`** - Database models and entity definitions:
-  - `application_requests.rs` - Request models
-  - `application_responses.rs` - Client response models
-  - `service_responses.rs` - Service response models
-  - `services.rs` - Main service models
-  - `fail_table.rs` - Error and failure tracking models
-- **`src/database/functions/mod.rs`** - Database operations and queries
-
-#### 📝 Data Mapping (mapping/)
-- **`src/mapping/schemas.rs`** - Data transformation schemas
-- **`src/mapping/validators.rs`** - Input validation and data sanitization
-
-#### ⚙️ Configuration Files
-- **`Cargo.toml`** - Rust dependencies and project metadata
-- **`rustfmt.toml`** - Code formatting configuration
-- **`.env.example`** - Environment variables template
-- **`.github/workflows/project_check.yaml`** - CI/CD pipeline configuration
-
-</details>
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- **Rust** (latest stable version)
-- **Cargo** (Rust package manager)
-- **PostgreSQL** (database)
-- **RabbitMQ** (message broker)
-
-### Installation
-
-#### 1. Clone the Repository
 ```bash
 git clone https://github.com/GregTMJ/rabbitmq-async-example
 cd rabbitmq-async-example
-```
-
-#### 2. Environment Configuration
-```bash
 cp .env.example .env
 ```
-Edit the .env file with your specific configuration:
 
-```sh
-# RMQ main configs
-RMQ_USER=user
-RMQ_PASSWORD=bitnami
-RMQ_HOST=lapin_rabbitmq
-RMQ_PORT=5672
-RMQ_VHOST=%2F
-RMQ_EXCHANGE=servicehub
-RMQ_EXCHANGE_TYPE=direct
-RMQ_PREFETCH_COUNT=0
+Edit `.env` before starting. For Compose, use `RMQ_HOST=rabbit`, `RMQ_PORT=5672`, `POSTGRES_HOST=postgres`, and `POSTGRES_PORT=5432`. Keep the credentials and database in `DATABASE_URL` consistent with the `POSTGRES_*` values. Replace the example passwords for your environment. RabbitMQ's initial credentials come from `RMQ_USER` and `RMQ_PASSWORD`.
 
-# RMQ exchange/queue configs
-RMQ_REQUEST_QUEUE=servicehub.q.request
-RMQ_RESPONSE_QUEUE=servicehub.q.response
-RMQ_SERVICE_RESPONSE_QUEUE=servicehub.q.service_response
-RMQ_DASHBOARD_SETTINGS_QUEUE=servicehub.q.dashboard_settings
-RMQ_DASHBOARD_FANOUT_EXCHANGE=serhub_info_fanout_exchange
-RMQ_TIMEOUT_QUEUE=timeout_requests
-RMQ_DELAYED_EXCHANGE=delayed_exchange
-
-# Postgres configs
-POSTGRES_HOST=lapin_postgres
-POSTGRES_PORT=5432
-POSTGRES_DB=servicehub
-POSTGRES_PASSWORD=LyhaEkM2D6TeH96W8jxG
-POSTGRES_USER=servicehub
-
-DATABASE_URL=postgres://servicehub:LyhaEkM2D6TeH96W8jxG@lapin_postgres:5432/servicehub
-
-# Logging level configs
-RUST_LOG=INFO
-
-# Custom project configs
-AVAILABLE_USERS=1,3,5,6,7,8,9,10,11,12
-AVAILABLE_SERVICES=0,1,2,3,4,7,8,9,10,11,12,13,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52
+```bash
+docker compose up --build -d
+docker compose logs -f app
 ```
 
-#### 3. Build the Project
-```sh
-# Development build
-cargo build
+Compose waits for PostgreSQL and RabbitMQ health checks before starting the app. The application container runs `sqlx migrate run` before launching `app_example`; a migration failure prevents startup. Migrations create the tables and seed service and user records. The app consumes messages; it does not expose an HTTP port.
 
-# Release build (optimized)
-cargo build --release
+| Service | Address from the host | Address inside Compose |
+| --- | --- | --- |
+| PostgreSQL | `localhost:5342` | `postgres:5432` |
+| RabbitMQ AMQP | `localhost:5675` | `rabbit:5672` |
+| RabbitMQ management | <http://localhost:15675> | `rabbit:15672` |
+
+The broker uses RabbitMQ 4.2 with the bundled delayed-message exchange plugin `rabbitmq/rabbitmq_delayed_message_exchange-4.2.0.ez`. Compose mounts and enables it at startup. This version pairing follows the [plugin's compatibility notes](https://github.com/rabbitmq/rabbitmq-delayed-message-exchange/releases/tag/v4.2.0).
+
+Stop the stack without removing its containers:
+
+```bash
+docker compose stop
 ```
 
-### Testing
+This is a development setup: Compose does not configure named data volumes. Do not rely on data surviving container removal or recreation. If an existing broker already has data, use a separate environment for the 4.2 setup rather than downgrading its data directory.
 
-#### 🧪 Test Suite
+## Docker image
 
-The project includes comprehensive testing to ensure reliability and performance:
+```bash
+docker build -t rabbitmq-async-example .
+```
 
-**Core Test Categories:**
-- **Unit Tests** - Individual function and module testing
-- **Integration Tests** - Cross-module functionality testing  
-- **Database Tests** - PostgreSQL operations and SQLx queries
-- **RabbitMQ Tests** - Message producer/consumer integration
-- **Async Tests** - Tokio runtime and asynchronous operations
+The multi-stage Dockerfile uses Rust 1.89 and Alpine 3.22, caches dependencies with cargo-chef, and builds for the image's native architecture. Rust 1.89 is required by the locked `tcp-stream` dependency. The final image contains the application, SQLx CLI 0.8.6, and migrations, and runs as an unprivileged user. `.env` files are excluded from the build context; configuration is supplied at runtime.
 
-**Test Configuration:**
-- Tests run in isolated environments
-- Database transactions are rolled back after each test
-- RabbitMQ connections use test-specific queues
-- All I/O operations use mock implementations where appropriate
+To use the image with existing PostgreSQL and RabbitMQ instances:
 
-#### 📊 Test Coverage
+```bash
+docker run --rm --env-file .env rabbitmq-async-example
+```
 
+Set hostnames reachable from the container in `.env`; Compose service names only resolve on the Compose network. The broker must have the delayed-message exchange plugin enabled.
 
-**Coverage Tools:**
-- Automated coverage reporting in CI/CD
-- Regular coverage analysis
-- Coverage thresholds for new code
+## Local development
 
-#### 🔧 Test Environment
+Install Rust 1.89 or newer, plus the native build tools and TLS development libraries needed by the dependencies. Start PostgreSQL and RabbitMQ:
 
-**Test-Specific Configuration:**
-- Separate test database
-- Isolated RabbitMQ virtual hosts
-- Mock external service dependencies
-- Configurable test timeouts
+```bash
+docker compose up -d postgres rabbit
+```
 
-**Test Data Management:**
-- Factory functions for test data creation
-- Database seeding for integration tests
-- Clean state between test runs
-- Consistent test data patterns
+Keep `.env` configured for Compose, then override connection settings in your shell for host-side commands:
 
----
+```bash
+export RMQ_HOST=localhost RMQ_PORT=5675
+export POSTGRES_HOST=localhost POSTGRES_PORT=5342
+export DATABASE_URL='postgres://servicehub:YOUR_PASSWORD@localhost:5342/servicehub'
 
-## 🗺️ Roadmap
+cargo install sqlx-cli --version 0.8.6 --locked --no-default-features --features rustls,postgres
+sqlx migrate run
+cargo run --locked --bin app_example
+```
 
-### Current Development Focus
+Replace the database username, password, and database name in `DATABASE_URL` with your `.env` values. The application loads `.env` without overriding exported variables. Local `cargo run` does not run migrations automatically.
 
-| Status | Task | Description | Priority |
-|--------|------|-------------|----------|
-| ✅ Completed | Core Implementation | Basic async RabbitMQ client with Tokio | High |
-| 🔄 In Progress | Channel Management | Lapin channel reconnection handling | Critical |
-| ⏳ Planned | Database Optimization | SQLx connection pooling and query optimization | High |
-| ⏳ Planned | Error Handling | Comprehensive error management system | Medium |
+## Configuration
 
-### Upcoming Releases
+See [`.env.example`](.env.example) for example values and [`src/configs.rs`](src/configs.rs) for all defaults.
 
-**Version 1.5.0** - Stability & Bug Fixes
-- Lapin dependency updates
-- Connection resilience improvements
-- Enhanced error recovery
+| Variables | Purpose |
+| --- | --- |
+| `RMQ_USER`, `RMQ_PASSWORD`, `RMQ_HOST`, `RMQ_PORT`, `RMQ_VHOST` | AMQP connection; `%2F` selects the default virtual host |
+| `RMQ_PARAMS` | Optional AMQP URI suffix, including the leading `?` for query parameters |
+| `RMQ_PREFETCH_COUNT` | Consumer prefetch; `0` means unlimited |
+| `RMQ_EXCHANGE`, `RMQ_EXCHANGE_TYPE` | Main exchange name and type |
+| `RMQ_REQUEST_QUEUE`, `RMQ_RESPONSE_QUEUE` | Client request and response queues |
+| `RMQ_SERVICE_RESPONSE_QUEUE`, `RMQ_FAIL_TABLE_QUEUE` | Service response and failure queues |
+| `RMQ_TIMEOUT_QUEUE`, `RMQ_DELAYED_EXCHANGE` | Timeout handling |
+| `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Application database connection |
+| `POSTGRES_POOL_SIZE` | Maximum database connections; default `5` |
+| `DATABASE_URL` | SQLx CLI connection for migrations; must point to the same database as the application |
+| `AVAILABLE_USERS`, `AVAILABLE_SERVICES` | Comma-separated allowed IDs |
+| `RUST_LOG` | Log filtering, for example `info` or `debug` |
 
-**Version 2.0.0** - Performance Enhancements  
-- Tokio runtime optimization
-- Message throughput improvements
-- Memory usage optimization
+## Checks
 
-**Version 3.0.0** - Production Ready
-- Docker containerization
-- Kubernetes deployment support
-- Monitoring and metrics
-- Security hardening
+```bash
+cargo test --locked
+cargo build --locked --release
+```
 
-### Long-term Vision
+Current unit tests cover mapping, validation, and RabbitMQ schema construction. They do not require running PostgreSQL or RabbitMQ. CI runs `cargo test` and builds with cargo-chef; there is no coverage threshold or end-to-end broker/database test suite configured.
 
-**Architecture Evolution:**
-- Microservices readiness
-- Event sourcing capabilities
-- Distributed tracing integration
-- Multi-tenancy support
+## Project structure
 
-**Ecosystem Integration:**
-- OpenTelemetry support
-- Prometheus metrics
-- Grafana dashboards
-- Health check endpoints
+```text
+src/
+  bin/main.rs       Application startup and consumers
+  configs.rs        Environment configuration
+  database/         PostgreSQL models and queries
+  mapping/          Message schemas and validation
+  rmq/              Connections, exchanges, and queues
+  tasks/            Consumer and producer logic
+rmq_macros/         Deserialization derive macro
+migrations/         SQLx schema and seed migrations
+Dockerfile          Application image
+docker-compose.yml  PostgreSQL, RabbitMQ, and application services
+```
 
----
+## License
 
-## 🤝 Contributing
-
-We welcome contributions from the community! Here's how you can help:
-
-### Development Process
-
-**Getting Started:**
-1. Review open issues and feature requests
-2. Check the roadmap for planned features
-3. Discuss major changes via GitHub issues first
-4. Follow Rust coding conventions and patterns
-
-**Code Quality Standards:**
-- All code must pass clippy checks
-- Tests required for new functionality
-- Documentation updates for API changes
-- Benchmarking for performance-critical code
-
-**Submission Guidelines:**
-- Use conventional commit messages
-- Include relevant test cases
-- Update documentation as needed
-- Ensure CI/CD pipelines pass
-
-### Areas Needing Contribution
-
-**High Priority:**
-- RabbitMQ connection resilience
-- Performance optimization
-- Additional database support
-- Enhanced monitoring
-
-**Community Needs:**
-- Usage examples and tutorials
-- Integration guides
-- Troubleshooting documentation
-- Benchmark results
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for complete details.
-
-**Key Permissions:**
-- Commercial use
-- Distribution
-- Modification
-- Private use
-
-**Requirements:**
-- License and copyright notice preservation
-- Same license for substantial portions
-
-**No Limitations On:**
-- Liability
-- Warranty
-- Patent use
-- Trademark use
-
----
-
-## 🔗 Support
-
-**Community Resources:**
-- GitHub Discussions for questions
-- Issue tracker for bug reports
-- Documentation wiki for guides
-- Discord channel for real-time help
-
-**Professional Support:**
-- Coming soon: Enterprise support options
-- Planned: Commercial licensing
-- Future: Consulting services
-
----
-
-<div align="center">
-
-**Need help?** 
-Open an issue or join our community discussions!
-
----
-
-**Built with ❤️ using Rust, Tokio, and RabbitMQ**
-
-[⬆ Back to Top](#top)
-</div>
+[MIT](LICENSE).
