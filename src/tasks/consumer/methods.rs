@@ -1,9 +1,10 @@
 use lapin::{Channel, message::Delivery};
-use log::{debug, info};
+use log::info;
 use sqlx::{Pool, Postgres};
 use std::sync::Arc;
 use validator::Validate;
 
+use crate::errors::ConsumerResult;
 use crate::prelude::*;
 use crate::{
     database::functions::{
@@ -23,12 +24,11 @@ pub async fn on_client_message(
     msg: Delivery,
     connection: Arc<Pool<Postgres>>,
     channel: &Channel,
-) -> Result<(), CustomProjectErrors> {
-    debug!("Got an incoming request!");
-
-    let request = get_request(channel, &msg.data, &msg.properties).await?;
+) -> ConsumerResult {
+    let base_request = get_request(channel, &msg.data, &msg.properties).await?;
     let service_info =
-        get_service_info(&request.application.service_id, &connection).await?;
+        get_service_info(&base_request.bypass.application.service_id, &connection)
+            .await?;
     let service_info: ServiceInfo = ServiceInfo::from(&service_info);
     let (reply_to, correlation_id) = (
         msg.properties.reply_to().clone().unwrap_or_default(),
@@ -43,11 +43,8 @@ pub async fn on_client_message(
             ));
         }
     }
-    let request = Request::new(request, service_info);
+    let request = Request::new(base_request, service_info);
     save_client_request(&request, &connection).await?;
-
-    debug!("request to service body before sent: {request:?}");
-
     let _ = match send_message_to_service(
         channel,
         &request,
@@ -58,7 +55,7 @@ pub async fn on_client_message(
     {
         Ok(val) => Ok::<(), CustomProjectErrors>(val),
         Err(err) => {
-            info!("Got an error while publishing message!");
+            info!("RequestPublishError");
             send_publish_error_message(
                 &request,
                 &err.to_string(),
@@ -80,8 +77,7 @@ pub async fn on_service_message(
     msg: Delivery,
     connection: Arc<Pool<Postgres>>,
     channel: &Channel,
-) -> Result<(), CustomProjectErrors> {
-    info!("Incoming data for on_service_message");
+) -> ConsumerResult {
     let service_response = ServiceResponse::from_rabbitmq_json(&msg.data)?;
     let save_result = save_service_response(&service_response, &connection).await?;
     if save_result {
@@ -102,7 +98,6 @@ pub async fn on_fail_message(
     connection: Arc<Pool<Postgres>>,
     _channel: &Channel,
 ) -> Result<(), CustomProjectErrors> {
-    info!("Incoming data for on_fail_message");
     let mapped_error = MappedError::from_rabbitmq_json(&msg.data)?;
     save_to_fail_table(&mapped_error, &connection).await?;
     Ok(())
@@ -112,10 +107,8 @@ pub async fn on_timeout_message(
     msg: Delivery,
     connection: Arc<Pool<Postgres>>,
     channel: &Channel,
-) -> Result<(), CustomProjectErrors> {
-    info!("Incoming data for on_timeout_message");
+) -> ConsumerResult {
     let request = Request::from_rabbitmq_json(&msg.data)?;
-
     let existing_response = check_application_response(
         &request.service_info.serhub_request_id,
         &connection,

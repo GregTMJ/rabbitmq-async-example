@@ -9,13 +9,14 @@ use crate::{
     database::models::{
         ApplicationRequests, ApplicationResponses, FailTable, Services,
     },
+    errors::ProjectResult,
     prelude::{CustomProjectErrors, MappedError, Request, ServiceResponse},
 };
 
 pub async fn get_service_info(
     service_id: &i32,
     connection: &Pool<Postgres>,
-) -> Result<Services, CustomProjectErrors> {
+) -> ProjectResult<Services> {
     match sqlx::query_as::<_, Services>("SELECT * FROM services WHERE id = $1")
         .bind(service_id)
         .fetch_one(connection)
@@ -29,7 +30,7 @@ pub async fn get_service_info(
 pub async fn save_client_request(
     request: &Request,
     connection: &Pool<Postgres>,
-) -> Result<bool, CustomProjectErrors> {
+) -> ProjectResult<bool> {
     let request_data = ApplicationRequests::try_from(request)?;
     let request_query = sqlx::query(
         "INSERT INTO application_requests (application_id, serhub_request_id, system_id, service_id, application_data)
@@ -55,7 +56,7 @@ pub async fn save_client_request(
 pub async fn save_service_response(
     service_response: &ServiceResponse,
     connection: &Pool<Postgres>,
-) -> Result<bool, CustomProjectErrors> {
+) -> ProjectResult<bool> {
     let response_to_save = ApplicationResponses::try_from(service_response)?;
     let result_query = sqlx::query(
     "INSERT INTO application_responses
@@ -85,7 +86,7 @@ pub async fn save_service_response(
 pub async fn save_to_fail_table(
     mapped_error: &MappedError,
     connection: &Pool<Postgres>,
-) -> Result<bool, CustomProjectErrors> {
+) -> ProjectResult<bool> {
     let sql_mapped_error = FailTable::try_from(mapped_error)?;
     let result_query = sqlx::query(
         "INSERT INTO fail_table (application_id, serhub_request_id, system_id, service_id, error_type, error_message, error_traceback, data, created_at)
@@ -115,7 +116,7 @@ pub async fn save_to_fail_table(
 pub async fn check_application_response(
     serhub_request_id: &str,
     connection: &Pool<Postgres>,
-) -> Result<bool, CustomProjectErrors> {
+) -> ProjectResult<bool> {
     let result_query: Result<bool, _> = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM application_responses WHERE serhub_request_id = $1)",
     )
@@ -134,7 +135,7 @@ pub async fn check_application_response(
 pub async fn save_response_with_request(
     request: &Request,
     connection: &Pool<Postgres>,
-) -> Result<bool, CustomProjectErrors> {
+) -> ProjectResult<bool> {
     let sql_request = ApplicationRequests::try_from(request)?;
     let result_query = sqlx::query(
         "INSERT INTO service_responses (application_id, serhub_request_id, system_id, service_id, is_cache)

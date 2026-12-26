@@ -1,6 +1,7 @@
 use crate::{
     configs::PROJECT_CONFIG,
     database::functions::save_response_with_request,
+    errors::{ConsumerResult, ProjectResult},
     prelude::*,
     rmq::schemas::Exchange,
     tasks::producer::methods::{send_message, send_message_to_client},
@@ -22,7 +23,7 @@ pub async fn get_request(
     channel: &Channel,
     payload: &[u8],
     amq_properties: &AMQPProperties,
-) -> Result<BaseRequest, CustomProjectErrors> {
+) -> ProjectResult<BaseRequest> {
     let status_description: Vec<String>;
     let error_message: String;
 
@@ -30,7 +31,7 @@ pub async fn get_request(
     let request = BaseRequest::from_rabbitmq_json(payload);
 
     match request {
-        Ok(body) => match body.application.validate() {
+        Ok(body) => match body.bypass.application.validate() {
             Ok(_) => return Ok(body),
             Err(err) => {
                 error_message = err.to_string();
@@ -69,7 +70,7 @@ pub async fn get_request(
 pub async fn check_exchange_exists(
     channel: &Channel,
     exchange: &Exchange<'_>,
-) -> Result<(), CustomProjectErrors> {
+) -> ConsumerResult {
     match channel
         .exchange_declare(
             exchange.name.into(),
@@ -84,7 +85,7 @@ pub async fn check_exchange_exists(
     {
         Ok(_) => Ok(()),
         Err(err) => {
-            info!("Exchange error {err}");
+            info!("ExchangeError -> {err}");
             channel
                 .wait_for_recovery(err.clone())
                 .await
@@ -98,7 +99,7 @@ pub async fn send_timeout_error_message(
     channel: &Channel,
     request: &Request,
     amq_properties: &AMQPProperties,
-) -> Result<(), CustomProjectErrors> {
+) -> ConsumerResult {
     let error_response = MappedError::generate_error_response(
         request,
         "Service".to_string(),
@@ -128,7 +129,7 @@ pub async fn send_timeout_error_service(
     channel: &Channel,
     request: &Request,
     amq_properties: &AMQPProperties,
-) -> Result<(), CustomProjectErrors> {
+) -> ConsumerResult {
     let service_response = ServiceResponse::generate_response(
         request,
         Some(false),
@@ -160,7 +161,7 @@ pub async fn send_delayed_message(
     channel: &Channel,
     reply_to: ShortString,
     correlation_id: ShortString,
-) -> Result<(), CustomProjectErrors> {
+) -> ConsumerResult {
     let timeout_exchange: Exchange = Exchange::new(
         &PROJECT_CONFIG.rmq_delayed_exchange,
         &PROJECT_CONFIG.rmq_exchange_type,

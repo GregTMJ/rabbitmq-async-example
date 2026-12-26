@@ -2029,7 +2029,7 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "rabbitmq-async-example"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "chrono",
  "dotenvy",
@@ -2193,8 +2193,9 @@ dependencies = [
 
 [[package]]
 name = "rmq_macros"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
+ "proc-macro2",
  "quote",
  "syn",
 ]

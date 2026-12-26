@@ -45,7 +45,7 @@ This is a development setup: Compose does not configure named data volumes. Do n
 docker build -t rabbitmq-async-example .
 ```
 
-The multi-stage Dockerfile uses Rust 1.89 and Alpine 3.22, caches dependencies with cargo-chef, and builds for the image's native architecture. Rust 1.89 is required by the locked `tcp-stream` dependency. The final image contains the application, SQLx CLI 0.8.6, and migrations, and runs as an unprivileged user. `.env` files are excluded from the build context; configuration is supplied at runtime.
+The multi-stage Dockerfile uses Rust 1.89 and Alpine 3.22, caches Cargo downloads and compiled dependencies with Docker BuildKit, and builds for the image's native architecture. Rust 1.89 is required by the locked `tcp-stream` dependency. The final image contains the application, SQLx CLI 0.8.6, and migrations, and runs as an unprivileged user. `.env` files are excluded from the build context; configuration is supplied at runtime.
 
 To use the image with existing PostgreSQL and RabbitMQ instances:
 

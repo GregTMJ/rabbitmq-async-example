@@ -1,12 +1,36 @@
 [package]
 name = "rabbitmq-async-example"
-version = "2.1.0"
+version = "2.2.0"
 edition = "2024"
 description = "This project is meant to handle multiple consumers for Rabbitmq and act as a system for I/O microservices operations"
 readme = "README.md"
 repository = "https://github.com/GregTMJ/rabbitmq-async-example"
 license-file = "LICENSE"
 publish = false
+
+[[bin]]
+name = "app_example"
+path = "src/bin/main.rs"
+
+[dependencies]
+chrono = { version = "0.4", features = ["serde"] }
+dotenvy = "0.15.7"
+env_logger = "0.11.8"
+envconfig = "0.11"
+futures = "0.3"
+lapin = { version = "4.12" }
+log = "0.4"
+rmq_macros = { path = "rmq_macros", version = "0.1.1" }
+serde = { version = "1.0.227" }
+serde_json = { version = "1.0.145" }
+sqlx = { version = "0.8", features = ["chrono", "derive", "postgres", "runtime-tokio-rustls", "uuid"] }
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "sync", "time"] }
+uuid = { version = "1.18", features = ["v4"] }
+validator = { version = "0.19", features = ["derive"] }
+
+[lints.rust]
+unsafe_code = "forbid"
 
 [workspace.lints.clippy]
 cargo = { level = "warn", priority = -1 }
@@ -26,30 +50,6 @@ missing_docs = "deny"
 unreachable_pub = "deny"
 unsafe_op_in_unsafe_fn = "deny"
 unused_qualifications = "warn"
-
-[[bin]]
-name = "app_example"
-path = "src/bin/main.rs"
-
-[dependencies]
-chrono = { version = "0.4", features = ["serde"] }
-dotenvy = "0.15.7"
-env_logger = "0.11.8"
-envconfig = "0.11"
-futures = "0.3"
-lapin = { version = "4.12" }
-log = "0.4"
-rmq_macros = { path = "rmq_macros" }
-serde = { version = "1.0.227" }
-serde_json = { version = "1.0.145" }
-sqlx = { version = "0.8", features = ["chrono", "derive", "postgres", "runtime-tokio-rustls", "uuid"] }
-thiserror = "2"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "sync", "time"] }
-uuid = { version = "1.18", features = ["v4"] }
-validator = { version = "0.19", features = ["derive"] }
-
-[lints.rust]
-unsafe_code = "forbid"
 
 [profile.dev]
 incremental = true

@@ -2,11 +2,12 @@ use sqlx::postgres::{PgConnection, PgPoolOptions};
 use sqlx::{Connection, Pool, Postgres};
 
 use crate::CustomProjectErrors;
+use crate::errors::ProjectResult;
 
 pub mod functions;
 pub mod models;
 
-pub async fn check_connection(database_url: &str) -> Result<(), CustomProjectErrors> {
+pub async fn check_connection(database_url: &str) -> ProjectResult<()> {
     PgConnection::connect(database_url)
         .await
         .map_err(|_| CustomProjectErrors::DatabaseHealthCheckError)?;
@@ -16,7 +17,7 @@ pub async fn check_connection(database_url: &str) -> Result<(), CustomProjectErr
 pub async fn get_connection_pool(
     database_url: &str,
     max_connection: u8,
-) -> Result<Pool<Postgres>, CustomProjectErrors> {
+) -> ProjectResult<Pool<Postgres>> {
     PgPoolOptions::new()
         .max_connections(max_connection as u32)
         .connect(database_url)

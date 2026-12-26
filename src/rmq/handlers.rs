@@ -14,6 +14,7 @@ use log::{error, info};
 use sqlx::{Pool, Postgres};
 
 use crate::configs::PROJECT_CONFIG;
+use crate::errors::ConsumerResult;
 use crate::prelude::{CustomProjectErrors, Exchange, Queue};
 
 #[derive(Debug)]
@@ -38,8 +39,8 @@ impl RmqConnection {
         channel: &Channel,
         exchange: &'a Exchange<'a>,
         queue: &'a Queue<'a>,
-    ) -> Result<(), CustomProjectErrors> {
-        info!("Binding queue {} to channel", queue.name);
+    ) -> ConsumerResult {
+        info!("---- Binding queue {} to channel ----", queue.name);
         channel
             .exchange_declare(
                 exchange.name.into(),
@@ -73,7 +74,7 @@ impl RmqConnection {
             )
             .await
             .map_err(|msg| CustomProjectErrors::RMQChannelError(msg.to_string()))?;
-        info!("Binding queue {} successful", queue.name);
+        info!("---- Binding queue {} successful ----", queue.name);
         Ok(())
     }
 
@@ -83,13 +84,13 @@ impl RmqConnection {
         queue: Queue<'_>,
         callback: F,
         callback_name: &str,
-    ) -> Result<(), CustomProjectErrors>
+    ) -> ConsumerResult
     where
         F: for<'a> AsyncFn(
                 Delivery,
                 Arc<Pool<Postgres>>,
                 &'a Channel,
-            ) -> Result<(), CustomProjectErrors>
+            ) -> ConsumerResult
             + Sync
             + Send,
     {
@@ -107,7 +108,7 @@ impl RmqConnection {
             .map_err(|e| CustomProjectErrors::RMQChannelError(e.to_string()))?;
 
         self.bind_consumer(&channel, &exchange, &queue).await?;
-        info!("Starting consuming {callback_name}");
+        info!("---- Consuming callback: {callback_name} ----");
         let mut consumer = channel
             .basic_consume(
                 queue.name.into(),
@@ -134,24 +135,22 @@ impl RmqConnection {
                     )
                     .await;
                     if let Err(ref e) = result {
-                        error!("Error in {callback_name}: {e}");
+                        error!("CallbackError: {callback_name} -> {e}");
                         if let Err(nack_err) = channel
                             .basic_nack(delivery_tag, BasicNackOptions::default())
                             .await
                         {
-                            error!(
-                                "Failed to nack delivery {delivery_tag}: {nack_err}"
-                            );
+                            error!("NackFail {delivery_tag} -> {nack_err}");
                         }
                     } else if let Err(ack_err) = channel
                         .basic_ack(delivery_tag, BasicAckOptions::default())
                         .await
                     {
-                        error!("Failed to ack delivery {delivery_tag}: {ack_err}");
+                        error!("AckFail {delivery_tag} -> {ack_err}");
                     }
                 }
                 Err(msg) => {
-                    error!("Got an rmq error {msg}")
+                    error!("RmqGeneralError -> {msg}")
                 }
             }
         }

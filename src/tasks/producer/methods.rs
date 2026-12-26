@@ -1,4 +1,5 @@
 use crate::configs::PROJECT_CONFIG;
+use crate::errors::ConsumerResult;
 use crate::mapping::schemas::RMQDeserializer;
 use crate::prelude::*;
 use crate::tasks::consumer::utils::check_exchange_exists;
@@ -6,14 +7,14 @@ use lapin::Channel;
 use lapin::options::BasicPublishOptions;
 use lapin::protocol::basic::AMQPProperties;
 use lapin::types::ShortString;
-use log::{info, warn};
+use log::warn;
 
 pub async fn send_message_to_service(
     channel: &Channel,
     request: &Request,
     reply_to: ShortString,
     correlation_id: ShortString,
-) -> Result<(), CustomProjectErrors> {
+) -> ConsumerResult {
     let service_info = &request.service_info;
     let expiration = {
         let timestamp_now = service_info.timestamp_received;
@@ -49,13 +50,7 @@ pub async fn send_message_to_service(
         .await
     {
         Ok(confirm) => match confirm.await {
-            Ok(_) => {
-                info!(
-                    "Message sent to service with id: {}",
-                    request.application.service_id
-                );
-                Ok(())
-            }
+            Ok(_) => Ok(()),
             Err(msg) => Err(CustomProjectErrors::RMQPublishError(msg.to_string())),
         },
         Err(msg) => Err(CustomProjectErrors::RMQPublishError(msg.to_string())),
@@ -67,8 +62,7 @@ pub async fn send_message_to_client(
     service_response: &ServiceResponse,
     reply_to: ShortString,
     correlation_id: ShortString,
-) -> Result<(), CustomProjectErrors> {
-    info!("Producing response to client");
+) -> ConsumerResult {
     let expiration = 60 * 1000;
     let target_info = &service_response.target;
     let amq_properties = AMQPProperties::default()
@@ -90,14 +84,11 @@ pub async fn send_message_to_client(
         .await
     {
         Ok(confirm) => match confirm.await {
-            Ok(_) => info!("Message to client was sent!"),
-            Err(msg) => {
-                return Err(CustomProjectErrors::RMQPublishError(msg.to_string()));
-            }
+            Ok(_) => Ok(()),
+            Err(msg) => Err(CustomProjectErrors::RMQPublishError(msg.to_string())),
         },
-        Err(msg) => return Err(CustomProjectErrors::RMQPublishError(msg.to_string())),
+        Err(msg) => Err(CustomProjectErrors::RMQPublishError(msg.to_string())),
     }
-    Ok(())
 }
 
 pub async fn send_message<'a>(
@@ -106,7 +97,7 @@ pub async fn send_message<'a>(
     exchange: &'a Exchange<'_>,
     routing_key: &'a str,
     properties: AMQPProperties,
-) -> Result<(), CustomProjectErrors> {
+) -> ConsumerResult {
     match channel
         .basic_publish(
             exchange.name.into(),
@@ -118,10 +109,7 @@ pub async fn send_message<'a>(
         .await
     {
         Ok(confirm) => match confirm.await {
-            Ok(_) => {
-                info!("message sent!");
-                Ok(())
-            }
+            Ok(_) => Ok(()),
             Err(msg) => Err(CustomProjectErrors::RMQPublishError(msg.to_string())),
         },
         Err(msg) => Err(CustomProjectErrors::RMQPublishError(msg.to_string())),

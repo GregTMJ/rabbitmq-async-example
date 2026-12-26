@@ -3,7 +3,7 @@ use log::info;
 use sqlx::{Pool, Postgres};
 
 use crate::database::get_connection_pool;
-use crate::errors::CustomProjectErrors;
+use crate::errors::{CustomProjectErrors, ProjectResult};
 use crate::rmq::handlers::RmqConnection;
 
 #[derive(Clone, Default)]
@@ -40,7 +40,7 @@ impl ConnectionBuilder {
         self
     }
 
-    async fn build_rmq_connection(&self) -> Result<Connection, CustomProjectErrors> {
+    async fn build_rmq_connection(&self) -> ProjectResult<Connection> {
         let rmq_url = &self.rmq_url;
         Connection::connect(
             rmq_url,
@@ -50,9 +50,7 @@ impl ConnectionBuilder {
         .map_err(|e| CustomProjectErrors::RMQConnectionError(e.to_string()))
     }
 
-    async fn build_sql_connection_pool(
-        &self
-    ) -> Result<Pool<Postgres>, CustomProjectErrors> {
+    async fn build_sql_connection_pool(&self) -> ProjectResult<Pool<Postgres>> {
         let sql_connection = &self.sql_connection;
         get_connection_pool(&sql_connection.url, sql_connection.max_pool_size).await
     }

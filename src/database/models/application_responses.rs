@@ -4,6 +4,7 @@ use sqlx::FromRow;
 use sqlx::types::{Json, JsonValue, Uuid};
 use std::str::FromStr;
 
+use crate::errors::ProjectResult;
 use crate::prelude::{CustomProjectErrors, ServiceResponse};
 
 #[derive(Debug, Serialize, Deserialize, FromRow, Default)]
@@ -23,7 +24,7 @@ pub struct ApplicationResponses {
 
 impl TryFrom<&ServiceResponse> for ApplicationResponses {
     type Error = CustomProjectErrors;
-    fn try_from(value: &ServiceResponse) -> Result<Self, Self::Error> {
+    fn try_from(value: &ServiceResponse) -> ProjectResult<Self> {
         Ok(Self {
             application_id: Uuid::from_str(&value.application_id)
                 .map_err(|e| {

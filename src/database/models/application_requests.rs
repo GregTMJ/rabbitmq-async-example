@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use sqlx::types::{Json, JsonValue, Uuid};
 
+use crate::errors::ProjectResult;
 use crate::prelude::{CustomProjectErrors, RMQDeserializer, Request};
 
 #[derive(RMQDeserializer, Debug, Serialize, Deserialize, FromRow, Default)]
@@ -21,10 +22,9 @@ pub struct ApplicationRequests {
 
 impl TryFrom<&Request> for ApplicationRequests {
     type Error = CustomProjectErrors;
-
-    fn try_from(value: &Request) -> Result<Self, Self::Error> {
+    fn try_from(value: &Request) -> ProjectResult<Self> {
         Ok(Self {
-            application_id: Uuid::from_str(&value.application.application_id)
+            application_id: Uuid::from_str(&value.bypass.application.application_id)
                 .map_err(|e| {
                     CustomProjectErrors::DatabaseTypeValidationError(e.to_string())
                 })?
@@ -34,8 +34,8 @@ impl TryFrom<&Request> for ApplicationRequests {
                     CustomProjectErrors::DatabaseTypeValidationError(e.to_string())
                 })?
                 .to_string(),
-            service_id: value.application.service_id,
-            system_id: value.application.system_id,
+            service_id: value.bypass.application.service_id,
+            system_id: value.bypass.application.system_id,
             application_data: Json::decode_from_string(&value.to_json().map_err(
                 |e| CustomProjectErrors::SerializingStructError(e.to_string()),
             )?)

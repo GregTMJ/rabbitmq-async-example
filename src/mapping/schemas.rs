@@ -6,7 +6,7 @@ use uuid::Uuid;
 use validator::Validate;
 
 use crate::database::models::services::Services;
-use crate::errors::CustomProjectErrors;
+use crate::errors::{CustomProjectErrors, ProjectResult};
 use crate::mapping::validators::{
     validate_incoming_service_id, validate_incoming_system_id, validate_not_empty,
     validate_uuid_value,
@@ -17,13 +17,13 @@ use serde::de::DeserializeOwned;
 
 // Used to specify which structs can be deserialized from RabbitMQ messages.
 pub trait RMQDeserializer: DeserializeOwned + Serialize {
-    fn from_rabbitmq_json(value: &[u8]) -> Result<Self, CustomProjectErrors> {
+    fn from_rabbitmq_json(value: &[u8]) -> ProjectResult<Self> {
         serde_json::from_slice(value).map_err(|e| {
             CustomProjectErrors::IncomingSerializingMessageError(e.to_string())
         })
     }
 
-    fn to_json(&self) -> Result<String, CustomProjectErrors> {
+    fn to_json(&self) -> ProjectResult<String> {
         serde_json::to_string(&self)
             .map_err(|e| CustomProjectErrors::SerializingStructError(e.to_string()))
     }
@@ -100,20 +100,15 @@ pub struct ByPassRequest {
 }
 
 #[derive(Debug, Serialize, Deserialize, RMQDeserializer)]
-pub struct BaseRequest {
-    pub application: Application,
+pub struct BaseRequest<T = Option<ServiceInfo>> {
     pub person: JsonValue,
-    pub service_info: Option<ServiceInfo>,
-    pub target: RmqTarget,
+    pub service_info: T,
+
+    #[serde(flatten)]
+    pub bypass: ByPassRequest,
 }
 
-#[derive(Debug, Serialize, Deserialize, RMQDeserializer)]
-pub struct Request {
-    pub application: Application,
-    pub person: JsonValue,
-    pub service_info: ServiceInfo,
-    pub target: RmqTarget,
-}
+pub type Request = BaseRequest<ServiceInfo>;
 
 impl Request {
     pub fn new(
@@ -121,10 +116,9 @@ impl Request {
         service_info: ServiceInfo,
     ) -> Self {
         Self {
-            application: base_request.application,
+            bypass: base_request.bypass,
             person: base_request.person,
             service_info,
-            target: base_request.target,
         }
     }
 }
@@ -169,14 +163,14 @@ impl ServiceResponse {
         status_description: Vec<String>,
     ) -> Self {
         Self {
-            application_id: value.application.application_id.clone(),
+            application_id: value.bypass.application.application_id.clone(),
             serhub_request_id: value.service_info.serhub_request_id.clone(),
-            service_id: value.application.service_id,
-            system_id: value.application.system_id,
+            service_id: value.bypass.application.service_id,
+            system_id: value.bypass.application.system_id,
             is_cache: is_cache.unwrap_or_default(),
             status,
             status_description,
-            target: value.target.clone(),
+            target: value.bypass.target.clone(),
             ..Default::default()
         }
     }
@@ -201,10 +195,10 @@ impl MappedError {
         error_type: String,
     ) -> Self {
         Self {
-            application_id: value.application.application_id.clone(),
+            application_id: value.bypass.application.application_id.clone(),
             serhub_request_id: value.service_info.serhub_request_id.clone(),
-            service_id: value.application.service_id,
-            system_id: value.application.system_id,
+            service_id: value.bypass.application.service_id,
+            system_id: value.bypass.application.system_id,
             error_type: Some(error_type),
             error_message: Some(error_message),
             error_traceback: None,

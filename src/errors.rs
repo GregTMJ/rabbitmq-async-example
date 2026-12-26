@@ -30,3 +30,6 @@ pub enum CustomProjectErrors {
     #[default]
     Unknown,
 }
+
+pub type ProjectResult<T> = Result<T, CustomProjectErrors>;
+pub type ConsumerResult = Result<(), CustomProjectErrors>;
